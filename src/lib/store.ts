@@ -67,6 +67,13 @@ async function bumpLastCode(code: string) {
   }
 }
 
+/** Mark codes up to and including this number as handed out (blank labels printed). */
+export async function reserveThrough(n: number) {
+  await bumpLastCode('SK-' + String(n).padStart(3, '0'))
+}
+
+export const highestCodeNumber = highestCode
+
 /* ---------- bins ---------- */
 
 export type BinInput = Pick<Bin, 'name' | 'type' | 'location' | 'color' | 'notes'>

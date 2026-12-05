@@ -257,3 +257,51 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 1
 .scan-sheet .add input { font-family: var(--mono); font-size: 15px; border: 1px solid var(--line); }
 .scan-sheet .add input:focus { border-color: var(--accent); }
 @media (min-width: 640px) { .scan-sheet { width: 520px; margin: 0 auto; } }
+
+/* ---------- labels page ---------- */
+.page-title { font-size: 32px; font-weight: 600; margin: 8px 0 8px; }
+.small { font-size: 13px; }
+.segmented { display: flex; background: var(--line-soft); border-radius: var(--r); padding: 4px; margin: 20px 0 12px; }
+.segmented button { flex: 1; min-height: 44px; border: 0; background: none; border-radius: 11px; font-weight: 600; color: var(--mute); }
+.segmented button[aria-selected=true] { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.segmented button:disabled { opacity: .5; cursor: default; }
+.panel { display: flex; flex-direction: column; gap: 14px; }
+.field-row.center { align-items: center; flex-wrap: wrap; gap: 12px; }
+.field-label { font-weight: 600; font-size: 14px; }
+.panel .stepper { background: var(--card); border: 1px solid var(--line); }
+.banner.col { flex-direction: column; align-items: flex-start; gap: 2px; }
+.text-btn.tight { margin: 0; min-height: 36px; }
+.actions.start { justify-content: flex-start; }
+.pick { max-height: 340px; overflow: auto; }
+.pick label { display: flex; align-items: center; gap: 12px; padding: 12px 16px; min-height: 56px; cursor: pointer; }
+.pick li + li label { border-top: 1px solid var(--line-soft); }
+.pick input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+.previews { display: grid; gap: 16px; }
+.preview { width: 100%; overflow: hidden; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+.btn:disabled { opacity: .5; cursor: default; }
+
+/* Label sheet, real inches. Avery 5163: 0.5in top, 0.156in sides, 0.1875in column gap. */
+.sheet-page {
+  width: 8.5in; height: 11in; background: #fff; color: #23221F;
+  padding: 0.5in 0.156in; display: grid; grid-template-columns: 4in 4in; grid-auto-rows: 2in; column-gap: 0.1875in;
+  font-family: 'DM Sans', system-ui, sans-serif;
+}
+.label { display: flex; align-items: center; gap: 0.16in; padding: 0.16in 0.2in; overflow: hidden; outline: 1px dashed #d6d1c7; outline-offset: -1px; border-radius: 0.1in; }
+.label-qr { width: 1.55in; height: 1.55in; flex: none; }
+.label-qr svg { width: 100%; height: 100%; display: block; }
+.label-body { flex: 1; display: flex; flex-direction: column; gap: 0.04in; height: 1.55in; }
+.label-code { font-family: 'JetBrains Mono', monospace; font-size: 13pt; font-weight: 500; letter-spacing: .02em; }
+.label-name { font-size: 17pt; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.label-loc { font-size: 10pt; color: #5C5850; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.label-line { font-size: 7.5pt; color: #8A857C; border-bottom: 1px solid #B9B3A8; padding-top: 0.24in; text-transform: uppercase; letter-spacing: .08em; }
+.label-foot { margin-top: auto; font-size: 7pt; color: #6B675F; display: flex; align-items: center; gap: 4px; }
+
+.print-only { display: none; }
+@page { size: letter; margin: 0; }
+@media print {
+  body { background: #fff; }
+  .no-print, .toast-wrap { display: none !important; }
+  .print-only { display: block; }
+  .sheet-page { break-after: page; }
+  .label { outline: 0; }
+}

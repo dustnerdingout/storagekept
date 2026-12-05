@@ -124,6 +124,7 @@ export function BinPage() {
         <Sheet title={bin.name} onClose={() => setMenu(false)}>
           <div className="stack">
             <button className="btn big wide" onClick={() => { setMenu(false); setEditing(true) }}>Edit details</button>
+            <Link className="btn big wide" to={`/labels?bins=${bin.id}`}>Print this label</Link>
             <button className="btn big wide danger" onClick={onDelete}>Delete bin</button>
           </div>
         </Sheet>
