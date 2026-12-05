@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Icon } from '../components/Icon'
+import { Logo, LogoIcon } from '../components/Logo'
 import { Highlight } from '../components/Highlight'
 import { Sheet } from '../components/Sheet'
 import { BinForm } from '../components/BinForm'
@@ -51,7 +52,7 @@ export function Home() {
   return (
     <div className="page home">
       <header className="home-top">
-        <div className="brand"><Icon name="logo" size={26} /><span>Storage Kept</span></div>
+        <Logo />
       </header>
 
       {error && <p className="banner warn">{error}</p>}
@@ -168,12 +169,7 @@ function Results({ q, bins, items }: { q: string; bins: Bin[]; items: Item[] }) 
 function Empty({ onAdd }: { onAdd: () => void }) {
   return (
     <div className="empty">
-      <svg width="96" height="72" viewBox="0 0 96 72" aria-hidden="true" fill="none" strokeWidth="2" strokeLinejoin="round">
-        <rect x="10" y="18" width="76" height="48" rx="8" fill="var(--card)" stroke="var(--line-strong)" />
-        <path d="M10 32h76" stroke="var(--line-strong)" />
-        <rect x="56" y="40" width="20" height="18" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" />
-        <path d="M60 44h4v4h-4zM68 50h4v4h-4z" fill="var(--accent)" stroke="none" />
-      </svg>
+      <span className="empty-icon"><LogoIcon size={64} /></span>
       <h1>Label it once.<br />Find it forever.</h1>
       <p>Stick a label on a bin, scan it, and list what's inside. Later, scan it again or just search.</p>
       <div className="stack">

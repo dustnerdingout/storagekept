@@ -10,17 +10,11 @@ const paths: Record<string, string> = {
   chevron: 'm9 5 7 7-7 7',
 }
 
-export function Icon({ name, size = 20 }: { name: keyof typeof paths | 'more' | 'logo'; size?: number }) {
+export function Icon({ name, size = 20 }: { name: keyof typeof paths | 'more'; size?: number }) {
   if (name === 'more')
     return (
       <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
         <circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" />
-      </svg>
-    )
-  if (name === 'logo')
-    return (
-      <svg width={size} height={size} viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-        <rect x="3" y="7" width="20" height="15" rx="3" /><path d="M3 11h20M10 15h6" />
       </svg>
     )
   return (

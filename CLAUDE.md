@@ -64,6 +64,7 @@ Feel: calm, adult, uncluttered, like Muji or Things 3. One accent, used only for
 
 Dark mode: derive matching tokens (warm near black background, slightly lighter cards, same sage brightened for contrast). Every text color must pass 4.5:1.
 
+- Logo: box icon with QR squares plus the wordmark "Storage Kept". Originals in `brand/logo-original-*.webp`. Vector icon in `brand/icon.svg`, React version `src/components/Logo.tsx` (uses currentColor: ink on light, light ink on dark). Wordmark is live text in DM Sans 700. Never recolor the logo sage; it stays ink.
 - Type: **DM Sans** for everything (400/500/600/700). **JetBrains Mono** only for bin codes (SK-002).
 - Radius: 14px inputs and buttons, 16px cards and lists. No heavy shadows.
 - Bins show as rows in white list cards, grouped by location: color dot, name, peek of items, mono code.
