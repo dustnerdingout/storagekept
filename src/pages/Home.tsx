@@ -1,0 +1,186 @@
+import { useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Icon } from '../components/Icon'
+import { Highlight } from '../components/Highlight'
+import { Sheet } from '../components/Sheet'
+import { BinForm } from '../components/BinForm'
+import { createBin, loadSample, sortByCode, useStore } from '../lib/store'
+import type { Bin, Item } from '../lib/types'
+
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
+const NO_LOC = 'No location'
+
+function greeting() {
+  const h = new Date().getHours()
+  return h < 12 ? 'Good morning.' : h < 18 ? 'Good afternoon.' : 'Good evening.'
+}
+
+export function Home() {
+  const { ready, bins, items, error } = useStore()
+  const [q, setQ] = useState('')
+  const [adding, setAdding] = useState(false)
+  const navigate = useNavigate()
+
+  const byBin = useMemo(() => {
+    const m = new Map<string, Item[]>()
+    for (const i of [...items].sort((a, b) => a.createdAt - b.createdAt)) {
+      const list = m.get(i.binId) ?? []
+      list.push(i)
+      m.set(i.binId, list)
+    }
+    return m
+  }, [items])
+
+  const groups = useMemo(() => {
+    const m = new Map<string, Bin[]>()
+    for (const b of [...bins].sort(sortByCode)) {
+      const loc = b.location.trim() || NO_LOC
+      m.set(loc, [...(m.get(loc) ?? []), b])
+    }
+    return [...m.entries()].sort(([a], [b]) => (a === NO_LOC ? 1 : b === NO_LOC ? -1 : a.localeCompare(b)))
+  }, [bins])
+
+  async function create(input: Parameters<typeof createBin>[0]) {
+    const bin = await createBin(input)
+    setAdding(false)
+    navigate(`/b/${bin.code}`, { state: { scanned: true, created: true } })
+  }
+
+  const term = q.trim()
+
+  return (
+    <div className="page home">
+      <header className="home-top">
+        <div className="brand"><Icon name="logo" size={26} /><span>Storage Kept</span></div>
+      </header>
+
+      {error && <p className="banner warn">{error}</p>}
+
+      {ready && bins.length === 0 ? (
+        <Empty onAdd={() => setAdding(true)} />
+      ) : (
+        <>
+          <h1 className="hello">{greeting()}<br /><span>What are you looking for?</span></h1>
+          <label className="search">
+            <Icon name="search" size={18} />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Where did I put the..." aria-label="Search everything" autoComplete="off" />
+            {q && <button type="button" className="clear" aria-label="Clear search" onClick={() => setQ('')}><Icon name="close" size={16} /></button>}
+          </label>
+
+          {term ? (
+            <Results q={term} bins={bins} items={items} />
+          ) : (
+            <>
+              <div className="stats">
+                <div><b>{bins.length}</b><span>{bins.length === 1 ? 'spot' : 'spots'}</span></div>
+                <div><b>{items.length}</b><span>{items.length === 1 ? 'item' : 'items'}</span></div>
+                <div><b>{groups.length}</b><span>{groups.length === 1 ? 'place' : 'places'}</span></div>
+              </div>
+              {groups.map(([loc, list]) => (
+                <section key={loc} className="group">
+                  <div className="group-head"><h2>{loc}</h2><span>{plural(list.length, 'spot')}</span></div>
+                  <div className="list">
+                    {list.map((b) => <BinRow key={b.id} bin={b} items={byBin.get(b.id) ?? []} />)}
+                  </div>
+                </section>
+              ))}
+              <button className="text-btn" onClick={() => setAdding(true)}><Icon name="plus" size={18} />New bin without a label</button>
+            </>
+          )}
+        </>
+      )}
+
+      {bins.length > 0 && <div className="dock">
+        <Link to="/scan" className="btn primary big grow"><Icon name="scan" />Scan to add</Link>
+        <Link to="/labels" className="btn big square" aria-label="Print labels"><Icon name="print" /></Link>
+      </div>}
+
+      {adding && (
+        <Sheet title="New bin" onClose={() => setAdding(false)}>
+          <BinForm submitLabel="Create and add items" onSubmit={create} onCancel={() => setAdding(false)} />
+        </Sheet>
+      )}
+    </div>
+  )
+}
+
+function BinRow({ bin, items }: { bin: Bin; items: Item[] }) {
+  return (
+    <Link to={`/b/${bin.code}`} state={{ from: 'list' }} className="row">
+      <span className="dot" style={{ background: bin.color }} />
+      <span className="row-main">
+        <b>{bin.name}</b>
+        <small>{items.slice(0, 4).map((i) => i.name).join(', ') || 'Empty for now'}</small>
+      </span>
+      <span className="code">{bin.code}</span>
+    </Link>
+  )
+}
+
+function Results({ q, bins, items }: { q: string; bins: Bin[]; items: Item[] }) {
+  const s = q.toLowerCase()
+  const has = (v: string) => v.toLowerCase().includes(s)
+  const byId = new Map(bins.map((b) => [b.id, b]))
+  const binHits = bins.filter((b) => [b.name, b.code, b.location, b.notes, b.type].some(has)).sort(sortByCode)
+  const itemHits = items.filter((i) => has(i.name) || has(i.note)).filter((i) => byId.has(i.binId))
+  const total = binHits.length + itemHits.length
+
+  if (!total)
+    return (
+      <div className="empty small">
+        <h2>Nothing matches "{q}"</h2>
+        <p>Try a shorter word, or check the bin it might be in.</p>
+      </div>
+    )
+
+  return (
+    <section className="group">
+      <div className="group-head"><h2>{plural(total, 'match')}</h2></div>
+      <div className="list">
+        {itemHits.map((i) => {
+          const b = byId.get(i.binId)!
+          return (
+            <Link key={i.id} to={`/b/${b.code}`} state={{ from: 'list' }} className="row">
+              <span className="dot" style={{ background: b.color }} />
+              <span className="row-main">
+                <b><Highlight text={i.name} q={q} />{i.qty > 1 && <span className="qty-tag"> ×{i.qty}</span>}</b>
+                <small>{i.note ? <><Highlight text={i.note} q={q} /> · </> : null}In {b.name}{b.location ? `, ${b.location}` : ''}</small>
+              </span>
+              <span className="code">{b.code}</span>
+            </Link>
+          )
+        })}
+        {binHits.map((b) => (
+          <Link key={b.id} to={`/b/${b.code}`} state={{ from: 'list' }} className="row">
+            <span className="dot" style={{ background: b.color }} />
+            <span className="row-main">
+              <b><Highlight text={b.name} q={q} /></b>
+              <small>{b.type} in <Highlight text={b.location || 'no location'} q={q} /></small>
+            </span>
+            <span className="code"><Highlight text={b.code} q={q} /></span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function Empty({ onAdd }: { onAdd: () => void }) {
+  return (
+    <div className="empty">
+      <svg width="96" height="72" viewBox="0 0 96 72" aria-hidden="true" fill="none" strokeWidth="2" strokeLinejoin="round">
+        <rect x="10" y="18" width="76" height="48" rx="8" fill="var(--card)" stroke="var(--line-strong)" />
+        <path d="M10 32h76" stroke="var(--line-strong)" />
+        <rect x="56" y="40" width="20" height="18" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" />
+        <path d="M60 44h4v4h-4zM68 50h4v4h-4z" fill="var(--accent)" stroke="none" />
+      </svg>
+      <h1>Label it once.<br />Find it forever.</h1>
+      <p>Stick a label on a bin, scan it, and list what's inside. Later, scan it again or just search.</p>
+      <div className="stack">
+        <Link to="/scan" className="btn primary big"><Icon name="scan" />Scan your first label</Link>
+        <button className="btn big" onClick={onAdd}>Add a bin without a label</button>
+        <button className="text-btn center" onClick={() => loadSample()}>Try it with sample bins</button>
+      </div>
+    </div>
+  )
+}
