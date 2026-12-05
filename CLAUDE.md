@@ -76,7 +76,7 @@ Dark mode: derive matching tokens (warm near black background, slightly lighter 
 ```
 bins   id, code (SK-001, unique), name, type, location, color, notes, created_at, updated_at
 items  id, bin_id, name, qty (int >= 1), note, created_at, updated_at
-meta   last_backup_at, next_code, ...
+meta   lastCode (highest code handed out, incl. printed blanks), lastBackupAt, installDismissedAt
 ```
 
 ## Features (v1)
@@ -90,6 +90,13 @@ meta   last_backup_at, next_code, ...
 7. Empty state with "Try it with sample bins"
 8. PWA install prompt, offline, persistent storage
 9. Mobile first. The bin page is what people see after scanning, so it must load fast and look great on a phone
+
+## Built so far
+
+- Phase 1: app, local storage, scan to add, blank label flow, Calm Home UI
+- Labels: blank or bin labels, letter paper (plain or Avery 5163, start spot) or label printer (4x2, 2x1)
+- Phase 2: PWA via vite-plugin-pwa (precaches everything, scanner included, so it works offline), app icons in `public/icons` (made from `brand/icon.svg`), install card (Android one tap, iPhone steps), `navigator.storage.persist()`, "Your data" menu (backup JSON, restore with undo, CSV export with formula guard), backup reminder (never backed up after 2 days, or changed since a backup over 14 days old)
+- Phase 3 left: deploy to Vercel with `VITE_APP_URL`, polish pass
 
 ## v2 ideas (don't build yet)
 

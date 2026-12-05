@@ -11,9 +11,12 @@ export type State = {
   items: Item[]
   /** Highest code number ever handed out, so deleted or printed codes are not reused. */
   lastCode: number
+  lastBackupAt: number | null
+  installDismissedAt: number | null
+  persisted: boolean | null
 }
 
-let state: State = { ready: false, error: null, bins: [], items: [], lastCode: 0 }
+let state: State = { ready: false, error: null, bins: [], items: [], lastCode: 0, lastBackupAt: null, installDismissedAt: null, persisted: null }
 const listeners = new Set<() => void>()
 
 function set(patch: Partial<State>) {
@@ -33,15 +36,59 @@ export const getState = () => state
 export async function load() {
   try {
     const d = await db()
-    const [bins, items, lastCode] = await Promise.all([
+    const [bins, items, lastCode, lastBackupAt, installDismissedAt] = await Promise.all([
       d.getAll('bins'),
       d.getAll('items'),
       d.get('meta', 'lastCode'),
+      d.get('meta', 'lastBackupAt'),
+      d.get('meta', 'installDismissedAt'),
     ])
-    set({ ready: true, bins, items, lastCode: typeof lastCode === 'number' ? lastCode : 0 })
+    const num = (v: unknown) => (typeof v === 'number' ? v : null)
+    set({
+      ready: true, bins, items,
+      lastCode: num(lastCode) ?? 0,
+      lastBackupAt: num(lastBackupAt),
+      installDismissedAt: num(installDismissedAt),
+    })
+    if (bins.length) protectStorage()
   } catch {
     set({ ready: true, error: "This browser won't let Storage Kept save data. Private browsing can cause this." })
   }
+}
+
+/* ---------- device storage ---------- */
+
+/** Ask the browser not to clear our data under storage pressure. Safe to call often. */
+export async function protectStorage() {
+  try {
+    if (!navigator.storage?.persist) return set({ persisted: false })
+    const already = await navigator.storage.persisted()
+    set({ persisted: already || (await navigator.storage.persist()) })
+  } catch {
+    set({ persisted: false })
+  }
+}
+
+async function setMeta(key: 'lastBackupAt' | 'installDismissedAt', value: number) {
+  set({ [key]: value } as Partial<State>)
+  await (await db()).put('meta', value, key)
+}
+
+export const markBackedUp = () => setMeta('lastBackupAt', Date.now())
+export const dismissInstall = () => setMeta('installDismissedAt', Date.now())
+
+/** Replace every bin and item on this device. Used by restore and its undo. */
+export async function replaceAll(bins: Bin[], items: Item[], lastCode: number) {
+  const d = await db()
+  const tx = d.transaction(['bins', 'items', 'meta'], 'readwrite')
+  await tx.objectStore('bins').clear()
+  await tx.objectStore('items').clear()
+  for (const b of bins) await tx.objectStore('bins').put(b)
+  for (const i of items) await tx.objectStore('items').put(i)
+  const lc = Math.max(lastCode, state.lastCode)
+  await tx.objectStore('meta').put(lc, 'lastCode')
+  await tx.done
+  set({ bins, items, lastCode: lc })
 }
 
 /* ---------- helpers ---------- */
@@ -85,6 +132,7 @@ export async function createBin(input: BinInput, code = nextCode()): Promise<Bin
   set({ bins: [...state.bins, bin] })
   await (await db()).add('bins', bin)
   await bumpLastCode(code)
+  if (state.persisted !== true) protectStorage()
   return bin
 }
 

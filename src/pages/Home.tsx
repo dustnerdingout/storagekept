@@ -5,6 +5,8 @@ import { Logo, LogoIcon } from '../components/Logo'
 import { Highlight } from '../components/Highlight'
 import { Sheet } from '../components/Sheet'
 import { BinForm } from '../components/BinForm'
+import { DataSheet } from '../components/DataSheet'
+import { HomeNudge } from '../components/HomeNudge'
 import { createBin, loadSample, sortByCode, useStore } from '../lib/store'
 import type { Bin, Item } from '../lib/types'
 
@@ -20,6 +22,7 @@ export function Home() {
   const { ready, bins, items, error } = useStore()
   const [q, setQ] = useState('')
   const [adding, setAdding] = useState(false)
+  const [dataOpen, setDataOpen] = useState(false)
   const navigate = useNavigate()
 
   const byBin = useMemo(() => {
@@ -53,6 +56,7 @@ export function Home() {
     <div className="page home">
       <header className="home-top">
         <Logo />
+        <button className="icon-btn" aria-label="Your data: backup, restore, install" onClick={() => setDataOpen(true)}><Icon name="menu" /></button>
       </header>
 
       {error && <p className="banner warn">{error}</p>}
@@ -68,6 +72,7 @@ export function Home() {
             {q && <button type="button" className="clear" aria-label="Clear search" onClick={() => setQ('')}><Icon name="close" size={16} /></button>}
           </label>
 
+          {!term && <HomeNudge />}
           {term ? (
             <Results q={term} bins={bins} items={items} />
           ) : (
@@ -96,6 +101,7 @@ export function Home() {
         <Link to="/labels" className="btn big square" aria-label="Print labels"><Icon name="print" /></Link>
       </div>}
 
+      {dataOpen && <DataSheet onClose={() => setDataOpen(false)} />}
       {adding && (
         <Sheet title="New bin" onClose={() => setAdding(false)}>
           <BinForm submitLabel="Create and add items" onSubmit={create} onCancel={() => setAdding(false)} />
