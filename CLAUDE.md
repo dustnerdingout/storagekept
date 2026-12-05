@@ -22,7 +22,7 @@ A public web app for finding stuff. People create storage spots (bins, totes, sh
 
 ## Starting point
 
-`prototype/index.html` is a working single file prototype built as a Claude artifact. Use it as the source of truth for **features and copy**. The **visual design is being redone** to look cleaner and more grown up; see the Design section once decided.
+`prototype/index.html` is a working single file prototype built as a Claude artifact. Use it as the source of truth for **features and copy only**. Its visual design (kraft tags, Big Shoulders, black band) is retired; follow the Design section below.
 
 Prototype parts to replace:
 
@@ -41,8 +41,34 @@ Prototype parts to replace:
 - IndexedDB for storage
 - `qrcode` npm package for QR generation; a QR scanning library for the in-app scanner
 - PWA (service worker + manifest)
-- Plain CSS, light and dark
+- Plain CSS with the Design tokens below, light and dark
 - Deploy: Vercel
+
+## Design: Calm Home (decided)
+
+Reference mockups: https://claude.ai/artifact/DaLfuY8Wb5efs7FSyRzfjv (Home, Bin page after scan, Scanner).
+
+Feel: calm, adult, uncluttered, like Muji or Things 3. One accent, used only for actions.
+
+| Token | Light |
+|---|---|
+| Background | `#F4F2ED` |
+| Card | `#FFFFFF` |
+| Line | `#E4E0D8` (dividers inside cards `#EFECE6`) |
+| Ink | `#23221F` |
+| Muted text | `#6B675F` |
+| Accent (sage) | `#3F6B57`, hover/pressed `#2E5242` |
+| Accent soft | `#E3ECE6` (code chips, success banner) |
+| Scanner dark | `#2A2926` |
+| Bin dots | `#C9A24A` `#C0805F` `#6A86A8` `#6F9A82` `#9A7AA0` `#8A857C` |
+
+Dark mode: derive matching tokens (warm near black background, slightly lighter cards, same sage brightened for contrast). Every text color must pass 4.5:1.
+
+- Type: **DM Sans** for everything (400/500/600/700). **JetBrains Mono** only for bin codes (SK-002).
+- Radius: 14px inputs and buttons, 16px cards and lists. No heavy shadows.
+- Bins show as rows in white list cards, grouped by location: color dot, name, peek of items, mono code.
+- Primary action "Scan to add" is a full width sage button pinned to the bottom on Home.
+- Touch targets at least 44px. Icons are simple stroke SVGs, never emoji.
 
 ## Data model (local)
 
