@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Storage Kept</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly garage utility, quick and sure.
+   IDEA: kraft shipping tags and warehouse shelf labels.
+   PICTURE: your own bins as punched kraft tags, grouped by location; labels with live QR codes.
+   COLOUR and TYPE: ink black band, kraft tan tags, safety yellow accent; Big Shoulders signage + Work Sans.
+   LAYOUT: dark header with big search, then the working list; one column on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#efe9df,#121110);--card:light-dark(#fff,#1d1b18);--ink:light-dark(#191714,#f1ece4);--mute:light-dark(#6b645a,#a39b8f);--line:light-dark(#dcd3c4,#2f2b26);--kraft:light-dark(#d2a56c,#b88a52);--hi:#ffc400;--band:#191714;--red:light-dark(#c8333a,#ff6b70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Work Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px)}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:600;display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink)}
+.btn.go{background:var(--hi);border-color:var(--hi);color:#191714}
+.btn.warn{color:var(--red)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#f1ece4;padding:18px 0 22px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
+.brand svg{flex:none}
+.brand h1{font-size:34px;letter-spacing:.5px}
+.brand h1 span{color:var(--hi)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sync{font-size:13px;color:#b9b0a3;display:flex;align-items:center;gap:6px}
+.sync i{width:8px;height:8px;border-radius:50%;background:#8a8275}
+.sync.ok i{background:#3fcf7f}
+.find{margin-top:16px;position:relative}
+.find input{width:100%;height:56px;border-radius:14px;border:0;padding:0 16px 0 48px;background:#f6f1e8;color:#191714;font-size:18px}
+.find svg{position:absolute;left:16px;top:17px}
+</style>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <a class="brand" href="#">
+        <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 13 20 5l16 8v16l-16 8-16-8z" fill="#d2a56c"/><path d="M4 13l16 8 16-8M20 21v16" stroke="#191714" stroke-width="2" fill="none"/><path d="M12 9l16 8v6" stroke="#ffc400" stroke-width="3" fill="none"/></svg>
+        <h1>Storage <span>Kept</span></h1>
+      </a>
+      <div class="sync" id="sync"><i></i><span>Loading your storage</span></div>
+    </div>
+    <div class="find">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7" stroke="#6b645a" stroke-width="2.5" fill="none"/><path d="m15 15 6 6" stroke="#6b645a" stroke-width="2.5"/></svg>
+      <input id="q" type="search" placeholder="Where did I put the..." autocomplete="off" aria-label="Search everything">
+    </div>
+  </div>
+</header>
+
+<style>
+main{padding:24px 0 80px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:20px}
+.stats{display:flex;gap:22px;flex-wrap:wrap}
+.stats b{display:block;font:800 34px/1 "Big Shoulders Display",sans-serif}
+.stats span{font-size:13px;color:var(--mute)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.loc{margin:28px 0 12px;display:flex;align-items:baseline;gap:10px;font-size:26px}
+.loc small{font:500 14px "Work Sans",sans-serif;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.tag{position:relative;display:block;text-decoration:none;color:#191714;background:var(--kraft);border-radius:6px 18px 18px 6px;padding:16px 16px 16px 46px;min-height:150px;box-shadow:0 2px 0 rgba(0,0,0,.18);border-left:10px solid var(--c,#d2a56c);transition:transform .15s}
+.tag:hover{transform:translateY(-2px)}
+.hole{position:absolute;left:12px;top:50%;width:16px;height:16px;margin-top:-8px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 3px rgba(0,0,0,.15)}
+.tag .code{font:800 14px "Big Shoulders Display",sans-serif;letter-spacing:1px;background:#191714;color:var(--hi);padding:2px 8px;border-radius:4px}
+.tag b{display:block;font:800 26px/1.05 "Big Shoulders Display",sans-serif;margin:8px 0 4px;overflow-wrap:anywhere}
+.tag .meta{font-size:14px;font-weight:600}
+.tag .peek{display:block;font-size:13px;opacity:.75;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{background:var(--card);border:2px dashed var(--line);border-radius:18px;padding:36px 22px;text-align:center}
+.empty h2{font-size:36px;margin:14px 0 8px}
+.empty p{color:var(--mute);max-width:46ch;margin:0 auto 18px}
+.res{background:var(--card);border-radius:14px;border:1px solid var(--line);overflow:hidden}
+.res a{display:flex;justify-content:space-between;gap:12px;padding:14px 16px;border-top:1px solid var(--line);text-decoration:none;color:inherit;align-items:center}
+.res a:first-child{border-top:0}
+.res em{font-style:normal;font-weight:600}
+.res small{color:var(--mute);display:block}
+.res .code{font:800 15px "Big Shoulders Display",sans-serif;background:var(--hi);color:#191714;padding:3px 8px;border-radius:4px;white-space:nowrap}
+mark{background:color-mix(in srgb,var(--hi) 55%,transparent);color:inherit;border-radius:3px}
+.more{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.more p{width:100%;margin:0 0 6px;color:var(--mute);font-size:14px}
+.sample{font-size:13px;color:var(--mute);margin-top:12px}
+</style>
+
+<style>
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--mute);text-decoration:none;font-weight:600}
+.binhead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:22px;align-items:start;margin:8px 0 26px}
+@media(max-width:760px){.binhead{grid-template-columns:minmax(0,1fr)}}
+.label{background:#fff;color:#191714;border-radius:12px;padding:16px;display:grid;grid-template-columns:clamp(110px,34%,170px) minmax(0,1fr);gap:16px;align-items:center;box-shadow:0 1px 0 var(--line),0 10px 30px rgba(0,0,0,.12);border:2px solid #191714}
+.label svg{width:100%;height:auto;display:block}
+.label .code{font:800 16px "Big Shoulders Display",sans-serif;letter-spacing:1px}
+.label h2{font-size:clamp(28px,5vw,42px);margin:4px 0 6px;overflow-wrap:anywhere}
+.label p{margin:0;font-size:14px;color:#4a443c}
+.info h3{font-size:22px;margin-bottom:6px}
+.info .notes{color:var(--mute);margin:0 0 14px;white-space:pre-wrap}
+.info .acts{margin-top:12px}
+.add{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:8px;margin-bottom:12px}
+.add input,.field input,.field select,.field textarea{height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);padding:0 12px;width:100%}
+.items{list-style:none;margin:0;padding:0;background:var(--card);border-radius:14px;border:1px solid var(--line)}
+.items li{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;border-top:1px solid var(--line)}
+.items li:first-child{border-top:0}
+.items .nm{flex:1;text-align:left;background:none;border:0;min-height:44px;padding:0;font-weight:500;overflow-wrap:anywhere}
+.items .nm small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.qty{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;flex:none}
+.qty button{width:40px;height:40px;border:0;background:none;font-size:20px;font-weight:600}
+.qty span{min-width:28px;text-align:center;font-weight:600}
+.dots{width:44px;height:44px;border:0;background:none;font-size:22px;flex:none;color:var(--mute)}
+.none{padding:22px 16px;color:var(--mute);text-align:center}
+</style>
+
+<style>
+.pick{list-style:none;padding:0;margin:0 0 18px;background:var(--card);border:1px solid var(--line);border-radius:14px;max-height:340px;overflow:auto}
+.pick label{display:flex;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);min-height:48px}
+.pick li:first-child label{border-top:0}
+.pick input{width:20px;height:20px;accent-color:#191714}
+.sheets{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:16px}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.sheet canvas{width:100%;height:auto;display:block;border:1px solid var(--line);background:#fff}
+.sheet .btn{margin-top:10px;width:100%;justify-content:center}
+.hint{color:var(--mute);font-size:14px;margin:6px 0 16px;max-width:65ch}
+.ov{position:fixed;inset:0;background:rgba(10,9,8,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20;padding:12px}
+@media(min-width:640px){.ov{align-items:center}}
+.dlg{background:var(--card);color:var(--ink);width:100%;max-width:480px;border-radius:18px;padding:22px;max-height:92vh;overflow:auto}
+.dlg h3{font-size:28px;margin-bottom:14px}
+.field{margin-bottom:14px}
+.field>span{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.field textarea{height:84px;padding:10px 12px;resize:vertical}
+.sw{display:flex;gap:8px;flex-wrap:wrap}
+.sw label{position:relative}
+.sw input{position:absolute;opacity:0}
+.sw i{display:block;width:36px;height:36px;border-radius:50%;border:3px solid transparent}
+.sw input:checked+i{border-color:var(--ink)}
+.sw input:focus-visible+i{outline:3px solid var(--hi)}
+.row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.row .warn{margin-right:auto}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#191714;color:#f1ece4;border-radius:12px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;z-index:30;max-width:calc(100% - 24px)}
+.toast button{background:var(--hi);color:#191714;border:0;border-radius:8px;min-height:40px;padding:0 14px;font-weight:600}
+</style>
+<main class="wrap" id="main"><p class="hint">Opening your storage...</p></main>
+<div id="layer"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+const APP_URL = "https://claude.ai/artifact/1H3C5F8ckuCutjgWW6A8mM";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+const TYPES = ["Bin","Tote","Box","Shelf","Drawer","Cabinet","Closet","Other"];
+const COLORS = ["#d2a56c","#ffc400","#e5484d","#3e7bfa","#2fa36b","#8e4ec6","#6b645a"];
+const LS = "storagekept.v1";
+let bins = [], mode = "loading", col = null, dl = null, q = "", view = {k:"home"}, lastJson = "";
+const queues = {};
+
+/* ---------- storage ---------- */
+function loadLocal(){ try { bins = JSON.parse(localStorage.getItem(LS) || "[]"); } catch(e){ bins = []; } }
+function saveLocal(){ try { localStorage.setItem(LS, JSON.stringify(bins)); } catch(e){} }
+function persist(b){
+  b.updated = Date.now();
+  const i = bins.findIndex(x => x.id === b.id);
+  if (i < 0) bins.push(b); else bins[i] = b;
+  render();
+  if (mode === "db") {
+    const body = JSON.parse(JSON.stringify(b)); delete body.id;
+    queues[b.id] = (queues[b.id] || Promise.resolve()).then(() => col.doc(b.id).set(body))
+      .catch(e => toast(e && e.code === "quota_exceeded" ? "Storage is full. Delete a few bins to make room." : "Couldn't save that. Check your connection."));
+  } else saveLocal();
+}
+function removeBin(id){
+  bins = bins.filter(b => b.id !== id); render();
+  if (mode === "db") queues[id] = (queues[id] || Promise.resolve()).then(() => col.doc(id).delete()).catch(() => toast("Couldn't delete that."));
+  else saveLocal();
+}
+function setSync(ok, text){ const s = $("#sync"); s.className = "sync" + (ok ? " ok" : ""); s.querySelector("span").textContent = text; }
+function goLocal(){ mode = "local"; loadLocal(); setSync(false, "Saved in this browser only"); render(); }
+
+async function init(){
+  route();
+  const [db, user, d] = await Promise.all([claude.use("db"), claude.use("user"), claude.use("downloads")]).catch(() => [null,null,null]);
+  dl = d;
+  const uid = user ? await user.id() : null;
+  if (!db || !uid) return goLocal();
+  col = db.collection("data/users/" + uid);
+  let first = true;
+  const timer = setTimeout(() => { if (first) setSync(false, "Can't reach your storage yet"); }, 10000);
+  col.onSnapshot(s => {
+    const next = s.docs.map(x => Object.assign({id: x.id}, JSON.parse(JSON.stringify(x.data()))));
+    if (!s.metadata.fromCache) { clearTimeout(timer); setSync(true, "Synced to your account"); }
+    if (first) { first = false; mode = "db"; if (s.metadata.fromCache) setSync(false, "Syncing"); }
+    const j = JSON.stringify(next);
+    if (j !== lastJson) { lastJson = j; bins = next; render(); }
+  }, () => { clearTimeout(timer); if (first) goLocal(); else setSync(false, "Offline. Changes may not save"); });
+}
+
+/* ---------- helpers ---------- */
+const byId = id => bins.find(b => b.id === id);
+const sorted = () => bins.slice().sort((a,b) => (a.code||"").localeCompare(b.code||""));
+const itemCount = b => (b.items||[]).length;
+function nextCode(){ let m = 0; bins.forEach(b => { const n = parseInt((b.code||"").slice(3), 10); if (n > m) m = n; }); return "SK-" + String(m + 1).padStart(3, "0"); }
+const qrText = b => APP_URL.startsWith("https://") ? APP_URL + "#b-" + b.id : b.code;
+function qrMake(text){ if (typeof qrcode !== "function") return null; const qr = qrcode(0, "M"); qr.addData(text); qr.make(); return qr; }
+function qrSvg(text){
+  const qr = qrMake(text); if (!qr) return '<svg viewBox="0 0 10 10"><text x="1" y="6" font-size="2">QR</text></svg>';
+  const n = qr.getModuleCount(); let p = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) p += "M" + (c+2) + " " + (r+2) + "h1v1h-1z";
+  return '<svg viewBox="0 0 ' + (n+4) + " " + (n+4) + '" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="100%" height="100%" fill="#fff"/><path d="' + p + '" fill="#000"/></svg>';
+}
+function hl(text){ const t = esc(text); if (!q) return t; const i = t.toLowerCase().indexOf(esc(q).toLowerCase()); return i < 0 ? t : t.slice(0,i) + "<mark>" + t.slice(i, i + esc(q).length) + "</mark>" + t.slice(i + esc(q).length); }
+function plural(n, w){ return n + " " + w + (n === 1 ? "" : "s"); }
+
+/* ---------- views ---------- */
+function route(){
+  const h = location.hash.slice(1);
+  view = h.startsWith("b-") ? {k:"bin", id:h.slice(2)} : h === "labels" ? {k:"labels"} : {k:"home"};
+  if (view.k !== "home") { q = ""; $("#q").value = ""; }
+  render(); window.scrollTo(0, 0);
+}
+function render(){
+  const a = document.activeElement, aid = a && a.id, ss = a && a.selectionStart;
+  const m = $("#main");
+  if (mode === "loading" && view.k !== "bin") { m.innerHTML = '<p class="hint">Opening your storage...</p>'; return; }
+  m.innerHTML = view.k === "bin" ? binView() : view.k === "labels" ? labelsView() : homeView();
+  if (view.k === "labels") drawSheets();
+  if (aid && aid !== "q") { const el = document.getElementById(aid); if (el) { el.focus(); try { if (ss != null) el.setSelectionRange(ss, ss); } catch(e){} } }
+}
+
+function homeView(){
+  if (!bins.length) return `<div class="empty">
+    <svg width="120" height="90" viewBox="0 0 120 90" aria-hidden="true"><path d="M20 30 60 12l40 18v40L60 88 20 70z" fill="var(--kraft)"/><path d="M20 30l40 18 40-18M60 48v40" stroke="#191714" stroke-width="2.5" fill="none"/><rect x="66" y="56" width="22" height="16" rx="2" fill="#fff" stroke="#191714" stroke-width="2"/><path d="M70 60h4v4h-4zM80 60h4v4h-4zM70 66h4v2h-4z" fill="#191714"/></svg>
+    <h2>Label it once. Find it forever.</h2>
+    <p>Add a bin, tote, shelf or drawer. List what's inside. Print its QR label and stick it on. Scan it later with your phone camera, or just search.</p>
+    <div class="acts" style="justify-content:center"><button class="btn go" data-act="newbin">Add your first storage</button><button class="btn" data-act="sample">Try it with sample bins</button></div></div>`;
+  const items = bins.reduce((s, b) => s + itemCount(b), 0);
+  const locs = [...new Set(bins.map(b => (b.location||"").trim() || "No location"))].sort();
+  const head = `<div class="bar"><div class="stats"><div><b>${bins.length}</b><span>storage spots</span></div><div><b>${items}</b><span>items listed</span></div><div><b>${locs.length}</b><span>locations</span></div></div>
+    <div class="acts"><button class="btn go" data-act="newbin">+ Add storage</button><a class="btn" href="#labels">Print labels</a></div></div>`;
+  let body;
+  if (q) body = results();
+  else body = locs.map(l => {
+    const list = sorted().filter(b => ((b.location||"").trim() || "No location") === l);
+    return `<h2 class="loc">${esc(l)} <small>${plural(list.length, "spot")}</small></h2><div class="grid">${list.map(card).join("")}</div>`;
+  }).join("");
+  const more = `<div class="more"><p>Your data</p><button class="btn" data-act="csv">Export inventory (CSV)</button><button class="btn" data-act="backup">Download backup</button><label class="btn">Restore backup<input type="file" accept=".json,application/json" id="restore" hidden></label></div>`;
+  return head + body + more;
+}
+function card(b){
+  const its = b.items || [];
+  return `<a class="tag" href="#b-${esc(b.id)}" style="--c:${esc(b.color||COLORS[0])}"><span class="hole"></span><span class="code">${esc(b.code)}</span><b>${esc(b.name)}</b><span class="meta">${esc(b.type||"Bin")} · ${plural(its.length, "item")}</span><span class="peek">${esc(its.slice(0,4).map(i => i.name).join(", ") || "Empty for now")}</span></a>`;
+}
+function results(){
+  const s = q.toLowerCase(), out = [];
+  sorted().forEach(b => {
+    const binHit = [b.name, b.code, b.location, b.notes, b.type].some(v => (v||"").toLowerCase().includes(s));
+    if (binHit) out.push(`<a href="#b-${esc(b.id)}"><div><em>${hl(b.name)}</em><small>${esc(b.type||"Bin")} in ${hl(b.location||"no location")} · ${plural(itemCount(b), "item")}</small></div><span class="code">${esc(b.code)}</span></a>`);
+    (b.items||[]).forEach(i => {
+      if ((i.name + " " + (i.note||"")).toLowerCase().includes(s)) out.push(`<a href="#b-${esc(b.id)}"><div><em>${hl(i.name)}</em>${i.qty > 1 ? " ×" + esc(i.qty) : ""}<small>In ${esc(b.name)} · ${esc(b.location||"no location")}</small></div><span class="code">${esc(b.code)}</span></a>`);
+    });
+  });
+  return out.length ? `<h2 class="loc">Found ${plural(out.length, "match")}</h2><div class="res">${out.join("")}</div>` : `<div class="empty"><h2>Nothing called "${esc(q)}"</h2><p>Try a shorter word, or check the bin it might be in.</p></div>`;
+}
+
+function binView(){
+  const b = byId(view.id);
+  if (!b) return `<a class="back" href="#">← All storage</a><div class="empty"><h2>${mode === "loading" ? "Finding that bin..." : "This bin isn't here"}</h2><p>${mode === "loading" ? "One sec." : "It may have been deleted, or it belongs to another account."}</p></div>`;
+  const its = b.items || [];
+  return `<a class="back" href="#">← All storage</a>
+  <div class="binhead">
+    <div class="label">${qrSvg(qrText(b))}<div><span class="code">${esc(b.code)} · ${esc((b.type||"Bin").toUpperCase())}</span><h2>${esc(b.name)}</h2><p>${esc(b.location||"No location set")}</p></div></div>
+    <div class="info"><h3>${plural(its.length, "item")} · ${its.reduce((s,i) => s + (+i.qty||1), 0)} total pieces</h3>
+      ${b.notes ? `<p class="notes">${esc(b.notes)}</p>` : ""}
+      <div class="acts"><button class="btn" data-act="editbin">Edit details</button>${dl ? '<button class="btn" data-act="onelabel">Download label</button>' : ""}<button class="btn warn" data-act="delbin">Delete</button></div>
+    </div>
+  </div>
+  <form class="add" id="addf"><input id="newItem" placeholder="Add an item, like jumper cables" autocomplete="off" aria-label="Item name"><input id="newQty" type="number" min="1" value="1" inputmode="numeric" aria-label="Quantity"><button class="btn go">Add</button></form>
+  <ul class="items">${its.length ? its.map(i => `<li><button class="nm" data-act="item" data-i="${esc(i.id)}">${esc(i.name)}${i.note ? `<small>${esc(i.note)}</small>` : ""}</button>
+    <div class="qty"><button data-act="dec" data-i="${esc(i.id)}" aria-label="Fewer">−</button><span>${esc(i.qty||1)}</span><button data-act="inc" data-i="${esc(i.id)}" aria-label="More">+</button></div>
+    <button class="dots" data-act="item" data-i="${esc(i.id)}" aria-label="Item options">⋯</button></li>`).join("") : '<li class="none">Nothing listed yet. Type above and hit Add. It keeps the box open so you can rattle off a whole bin fast.</li>'}</ul>`;
+}
+
+let picked = null;
+function labelsView(){
+  if (!bins.length) return `<a class="back" href="#">← All storage</a><div class="empty"><h2>No storage yet</h2><p>Add a bin first, then come back to print its label.</p></div>`;
+  if (!picked) picked = new Set(bins.map(b => b.id));
+  const sel = sorted().filter(b => picked.has(b.id)), pages = Math.ceil(sel.length / 10);
+  return `<a class="back" href="#">← All storage</a><h2 style="font-size:40px;margin:6px 0">Print labels</h2>
+  <p class="hint">Each sheet fits 10 labels, 4 by 2 inches, on a letter page. Print at 100% scale, cut on the dashed lines, and tape or slide into a sleeve. Scan any label with your phone camera to open that bin.</p>
+  <div class="acts" style="margin-bottom:10px"><button class="btn" data-act="all">Select all</button><button class="btn" data-act="nonesel">Clear</button></div>
+  <ul class="pick">${sorted().map(b => `<li><label><input type="checkbox" data-pick="${esc(b.id)}" ${picked.has(b.id) ? "checked" : ""}><span><b>${esc(b.code)}</b> ${esc(b.name)} <small style="color:var(--mute)">${esc(b.location||"")}</small></span></label></li>`).join("")}</ul>
+  <h3 style="font-size:24px">${sel.length ? plural(pages, "sheet") + " · " + plural(sel.length, "label") : "Pick at least one bin"}</h3>
+  ${dl ? "" : '<p class="hint">Downloads aren\'t available in this view. Open Storage Kept in a browser to save label sheets.</p>'}
+  <div class="sheets">${Array.from({length: pages}, (_, p) => `<div class="sheet"><canvas data-page="${p}" width="1275" height="1650"></canvas>${dl ? `<button class="btn go" data-act="sheet" data-p="${p}">Download sheet ${p+1}</button>` : ""}</div>`).join("")}</div>`;
+}
+
+/* ---------- label drawing ---------- */
+function wrapText(ctx, text, maxW, maxLines){
+  const words = String(text).split(/\s+/), lines = []; let cur = "";
+  words.forEach(w => { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width <= maxW || !cur) cur = t; else { lines.push(cur); cur = w; } });
+  if (cur) lines.push(cur);
+  if (lines.length > maxLines) { lines.length = maxLines; lines[maxLines-1] = lines[maxLines-1].replace(/.{0,2}$/, "") + "…"; }
+  return lines;
+}
+function drawLabel(ctx, x, y, b){
+  ctx.fillStyle = "#fff"; ctx.fillRect(x, y, 600, 300);
+  ctx.strokeStyle = "#191714"; ctx.lineWidth = 4; ctx.strokeRect(x + 10, y + 10, 580, 280);
+  const qr = qrMake(qrText(b));
+  if (qr) { const n = qr.getModuleCount(), cs = Math.floor(232 / n), off = (232 - cs * n) / 2; ctx.fillStyle = "#000";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) ctx.fillRect(x + 34 + off + c * cs, y + 34 + off + r * cs, cs, cs); }
+  const tx = x + 290;
+  ctx.fillStyle = "#191714"; ctx.fillRect(tx, y + 36, 130, 40);
+  ctx.fillStyle = "#ffc400"; ctx.font = '800 30px "Big Shoulders Display", Impact, sans-serif'; ctx.textBaseline = "middle"; ctx.fillText(b.code || "", tx + 12, y + 57);
+  ctx.fillStyle = "#191714"; ctx.font = '800 46px "Big Shoulders Display", Impact, sans-serif'; ctx.textBaseline = "alphabetic";
+  wrapText(ctx, b.name || "", 270, 2).forEach((l, i) => ctx.fillText(l, tx, y + 130 + i * 46));
+  ctx.font = '500 22px "Work Sans", sans-serif'; ctx.fillStyle = "#4a443c";
+  ctx.fillText(wrapText(ctx, b.location || "", 270, 1)[0] || "", tx, y + 236);
+  ctx.fillText((b.type || "Bin") + " · Storage Kept", tx, y + 266);
+}
+async function sheetCanvas(p, cv){
+  await document.fonts.ready.catch(() => {});
+  cv = cv || Object.assign(document.createElement("canvas"), {width:1275, height:1650});
+  const ctx = cv.getContext("2d"), sel = sorted().filter(b => picked.has(b.id)).slice(p * 10, p * 10 + 10);
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 1275, 1650);
+  sel.forEach((b, i) => drawLabel(ctx, 37 + (i % 2) * 600, 75 + Math.floor(i / 2) * 300, b));
+  ctx.strokeStyle = "#bbb"; ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
+  for (let r = 0; r <= 5; r++) { ctx.beginPath(); ctx.moveTo(37, 75 + r * 300); ctx.lineTo(1237, 75 + r * 300); ctx.stroke(); }
+  [37, 637, 1237].forEach(xx => { ctx.beginPath(); ctx.moveTo(xx, 75); ctx.lineTo(xx, 1575); ctx.stroke(); });
+  ctx.setLineDash([]);
+  return cv;
+}
+function drawSheets(){ document.querySelectorAll("canvas[data-page]").forEach(c => sheetCanvas(+c.dataset.page, c)); }
+async function save(filename, data){
+  if (!dl) return toast("Downloads aren't available here.");
+  try { await dl.save({filename, data}); } catch(e) { if (e && e.code !== "declined") toast(e.code === "host_unavailable" ? "This app can't save files. Open Storage Kept in a browser." : "Couldn't save the file."); }
+}
+const toBlob = cv => new Promise(r => cv.toBlob(r, "image/png"));
+
+/* ---------- dialogs and toast ---------- */
+function modal(html, onSubmit, onExtra){
+  const L = $("#layer");
+  L.innerHTML = `<div class="ov"><form class="dlg" id="dlgf">${html}</form></div>`;
+  const f = $("#dlgf"), close = () => { L.innerHTML = ""; document.removeEventListener("keydown", key); };
+  const key = e => { if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", key);
+  L.querySelector(".ov").addEventListener("click", e => { if (e.target.classList.contains("ov")) close(); });
+  f.querySelector("[data-x]")?.addEventListener("click", close);
+  f.querySelector("[data-extra]")?.addEventListener("click", () => { close(); onExtra && onExtra(); });
+  f.addEventListener("submit", e => { e.preventDefault(); if (onSubmit(new FormData(f)) !== false) close(); });
+  setTimeout(() => f.querySelector("input,select")?.focus(), 30);
+}
+let tt;
+function toast(msg, undo){
+  const L = document.createElement("div"); L.className = "toast";
+  const s = document.createElement("span"); s.textContent = msg; L.append(s);
+  if (undo) { const u = document.createElement("button"); u.textContent = "Undo"; u.onclick = () => { undo(); L.remove(); }; L.append(u); }
+  document.querySelectorAll(".toast").forEach(t => t.remove());
+  document.body.append(L); clearTimeout(tt); tt = setTimeout(() => L.remove(), 6000);
+}
+function binForm(b){
+  const locs = [...new Set(bins.map(x => x.location).filter(Boolean))];
+  modal(`<h3>${b ? "Edit storage" : "New storage"}</h3>
+    <label class="field"><span>Name</span><input name="name" required maxlength="60" value="${esc(b?.name)}" placeholder="Holiday decor"></label>
+    <label class="field"><span>Kind</span><select name="type">${TYPES.map(t => `<option ${(b?.type||"Bin") === t ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+    <label class="field"><span>Where it lives</span><input name="location" list="locs" maxlength="60" value="${esc(b?.location)}" placeholder="Garage, back shelf"><datalist id="locs">${locs.map(l => `<option value="${esc(l)}">`).join("")}</datalist></label>
+    <div class="field"><span>Tag color</span><div class="sw">${COLORS.map((c, i) => `<label><input type="radio" name="color" value="${c}" ${(b?.color||COLORS[0]) === c ? "checked" : ""} aria-label="Color ${i+1}"><i style="background:${c}"></i></label>`).join("")}</div></div>
+    <label class="field"><span>Notes</span><textarea name="notes" maxlength="400" placeholder="Lid is cracked. Heavy, lift with two people.">${esc(b?.notes)}</textarea></label>
+    <div class="row"><button type="button" class="btn" data-x>Cancel</button><button class="btn go">${b ? "Save" : "Create and add items"}</button></div>`,
+  fd => {
+    const nb = b ? JSON.parse(JSON.stringify(b)) : {id: rid(), code: nextCode(), items: [], created: Date.now()};
+    nb.name = fd.get("name").trim(); nb.type = fd.get("type"); nb.location = fd.get("location").trim(); nb.color = fd.get("color"); nb.notes = fd.get("notes").trim();
+    if (!nb.name) return false;
+    persist(nb); if (!b) location.hash = "b-" + nb.id;
+  });
+}
+function itemForm(b, it){
+  const others = sorted().filter(x => x.id !== b.id);
+  modal(`<h3>Edit item</h3>
+    <label class="field"><span>Name</span><input name="name" required maxlength="80" value="${esc(it.name)}"></label>
+    <label class="field"><span>Quantity</span><input name="qty" type="number" min="1" inputmode="numeric" value="${esc(it.qty||1)}"></label>
+    <label class="field"><span>Note</span><input name="note" maxlength="120" value="${esc(it.note)}" placeholder="Size, color, condition"></label>
+    <label class="field"><span>Kept in</span><select name="to"><option value="${esc(b.id)}">${esc(b.code)} ${esc(b.name)} (here)</option>${others.map(o => `<option value="${esc(o.id)}">${esc(o.code)} ${esc(o.name)}</option>`).join("")}</select></label>
+    <div class="row"><button type="button" class="btn warn" data-extra>Delete</button><button type="button" class="btn" data-x>Cancel</button><button class="btn go">Save</button></div>`,
+  fd => {
+    const name = fd.get("name").trim(); if (!name) return false;
+    const upd = Object.assign({}, it, {name, qty: Math.max(1, parseInt(fd.get("qty"), 10) || 1), note: fd.get("note").trim()});
+    const to = fd.get("to"), nb = JSON.parse(JSON.stringify(b));
+    if (to === b.id) { nb.items = nb.items.map(x => x.id === it.id ? upd : x); persist(nb); }
+    else { const dest = JSON.parse(JSON.stringify(byId(to))); nb.items = nb.items.filter(x => x.id !== it.id); dest.items = (dest.items||[]).concat(upd); persist(nb); persist(dest); toast("Moved to " + dest.name); }
+  },
+  () => { const nb = JSON.parse(JSON.stringify(b)), old = JSON.parse(JSON.stringify(b)); nb.items = nb.items.filter(x => x.id !== it.id); persist(nb); toast("Removed " + it.name, () => persist(old)); });
+}
+
+/* ---------- data import/export ---------- */
+const csvCell = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+function exportCsv(){
+  const rows = [["Code","Storage","Kind","Location","Item","Qty","Note"]];
+  sorted().forEach(b => (b.items||[]).length ? b.items.forEach(i => rows.push([b.code,b.name,b.type,b.location,i.name,i.qty,i.note])) : rows.push([b.code,b.name,b.type,b.location,"","",""]));
+  save("Storage Kept inventory.csv", rows.map(r => r.map(csvCell).join(",")).join("\n"));
+}
+function restore(file){
+  file.text().then(t => {
+    const data = JSON.parse(t);
+    if (!Array.isArray(data)) throw 0;
+    let n = 0;
+    data.forEach(b => { if (b && typeof b.name === "string" && b.id && /^[a-z0-9]+$/i.test(b.id)) { persist({id: b.id, code: String(b.code||nextCode()), name: b.name, type: String(b.type||"Bin"), location: String(b.location||""), color: COLORS.includes(b.color) ? b.color : COLORS[0], notes: String(b.notes||""), items: Array.isArray(b.items) ? b.items.filter(i => i && i.name).map(i => ({id: String(i.id||rid()), name: String(i.name), qty: +i.qty||1, note: String(i.note||"")})) : [], created: +b.created||Date.now()}); n++; } });
+    toast("Restored " + plural(n, "storage spot"));
+  }).catch(() => toast("That file isn't a Storage Kept backup."));
+}
+function sample(){
+  const mk = (name, type, location, color, items) => ({id: rid(), code: nextCode(), name, type, location, color, notes: "Sample bin. Edit or delete it anytime.", created: Date.now(), items: items.map(([n, q]) => ({id: rid(), name: n, qty: q, note: ""}))});
+  [["Holiday decor","Tote","Garage, back shelf",COLORS[2],[["String lights",6],["Tree topper star",1],["Extension cords",3],["Wreath hooks",4]]],
+   ["Car care","Bin","Garage, back shelf",COLORS[1],[["Jumper cables",1],["Microfiber towels",12],["Tire inflator",1],["Spare fuses",1]]],
+   ["Camping kitchen","Tote","Attic",COLORS[4],[["Propane stove",1],["Cast iron skillet",1],["Headlamps",3],["Collapsible water jug",1]]]
+  ].forEach(a => persist(mk(...a)));
+}
+
+/* ---------- events ---------- */
+$("#q").addEventListener("input", e => { q = e.target.value.trim(); if (view.k !== "home") { history.replaceState(null, "", location.pathname + location.search); view = {k:"home"}; } render(); });
+window.addEventListener("hashchange", route);
+$("#main").addEventListener("submit", e => {
+  if (e.target.id !== "addf") return; e.preventDefault();
+  const b = byId(view.id), name = $("#newItem").value.trim(); if (!b || !name) return;
+  const nb = JSON.parse(JSON.stringify(b)); nb.items = (nb.items||[]).concat({id: rid(), name, qty: Math.max(1, parseInt($("#newQty").value, 10) || 1), note: ""});
+  $("#newItem").value = ""; $("#newQty").value = 1; $("#newItem").focus(); persist(nb); $("#newItem").focus();
+});
+$("#main").addEventListener("change", e => {
+  if (e.target.id === "restore" && e.target.files[0]) restore(e.target.files[0]);
+  if (e.target.dataset.pick) { e.target.checked ? picked.add(e.target.dataset.pick) : picked.delete(e.target.dataset.pick); render(); }
+});
+$("#main").addEventListener("click", async e => {
+  const t = e.target.closest("[data-act]"); if (!t) return;
+  const act = t.dataset.act, b = view.k === "bin" ? byId(view.id) : null;
+  if (act === "newbin") binForm();
+  else if (act === "sample") sample();
+  else if (act === "editbin" && b) binForm(b);
+  else if (act === "delbin" && b) { const old = JSON.parse(JSON.stringify(b)); location.hash = ""; removeBin(b.id); toast("Deleted " + b.name, () => { persist(old); }); }
+  else if ((act === "inc" || act === "dec") && b) { const nb = JSON.parse(JSON.stringify(b)); const it = nb.items.find(x => x.id === t.dataset.i); if (!it) return; const nq = (+it.qty||1) + (act === "inc" ? 1 : -1); if (nq < 1) return itemForm(b, b.items.find(x => x.id === t.dataset.i)); it.qty = nq; persist(nb); }
+  else if (act === "item" && b) { const it = (b.items||[]).find(x => x.id === t.dataset.i); if (it) itemForm(b, it); }
+  else if (act === "onelabel" && b) { const cv = Object.assign(document.createElement("canvas"), {width:600, height:300}); await document.fonts.ready.catch(() => {}); drawLabel(cv.getContext("2d"), 0, 0, b); save(b.code + " label.png", await toBlob(cv)); }
+  else if (act === "all") { picked = new Set(bins.map(x => x.id)); render(); }
+  else if (act === "nonesel") { picked = new Set(); render(); }
+  else if (act === "sheet") { const cv = await sheetCanvas(+t.dataset.p); save("Storage Kept labels sheet " + (+t.dataset.p + 1) + ".png", await toBlob(cv)); }
+  else if (act === "csv") exportCsv();
+  else if (act === "backup") save("Storage Kept backup.json", JSON.stringify(sorted(), null, 2));
+});
+
+init().catch(() => goLocal());
+}
+</script>
+</body>
+</html>
