@@ -85,7 +85,7 @@ meta   last_backup_at, next_code, ...
 2. Search across bin name, code, location, notes, item names, item notes, with highlighted matches
 3. Scan to add: in-app scanner, type-code fallback, unused code starts a new bin
 4. Bin page: label preview with QR, edit, delete with undo, fast add item (input stays focused), qty +/−, item edit, move item to another bin
-5. Labels page: pick bins or print blank codes, letter sheet of 10 labels at 4x2 in, print via `@media print` and download PNG
+5. Labels page: blank labels (any count) or pick bins. Print on letter paper (plain paper with dashed cut lines, or Avery 5163 sticker sheets, with a start spot picker to reuse partly used sheets) or a label printer (one label per page, 4x2 or 2x1 in). Print via `@media print`. PNG download optional later
 6. Export CSV, JSON backup and restore, backup reminder
 7. Empty state with "Try it with sample bins"
 8. PWA install prompt, offline, persistent storage

@@ -296,12 +296,32 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 1
 .label-line { font-size: 7.5pt; color: #8A857C; border-bottom: 1px solid #B9B3A8; padding-top: 0.24in; text-transform: uppercase; letter-spacing: .08em; }
 .label-foot { margin-top: auto; font-size: 7pt; color: #6B675F; display: flex; align-items: center; gap: 4px; }
 
+.label.used { outline: 0; }
+.label.small { gap: 0.08in; padding: 0.08in 0.1in; }
+.label.small .label-qr { width: 0.84in; height: 0.84in; }
+.label.small .label-body { height: 0.84in; gap: 0.02in; justify-content: center; }
+.label.small .label-code { font-size: 8.5pt; }
+.label.small .label-name { font-size: 10pt; -webkit-line-clamp: 2; }
+.label.small .label-line { padding-top: 0.2in; font-size: 6pt; }
+.single-page { background: #fff; color: #23221F; font-family: 'DM Sans', system-ui, sans-serif; display: flex; }
+.single-page.s4x2 { width: 4in; height: 2in; }
+.single-page.s2x1 { width: 2in; height: 1in; }
+.single-page .label { width: 100%; height: 100%; border-radius: 0; }
+.print-opts { margin-top: 22px; gap: 10px; }
+.small-seg { margin: 0; }
+.segmented button[aria-checked=true] { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.segmented.tight button { padding: 0 14px; }
+.spots-wrap { display: flex; flex-direction: column; gap: 8px; }
+.spots { display: grid; grid-template-columns: repeat(2, 72px); grid-auto-rows: 36px; gap: 6px; padding: 10px; background: #fff; border: 1px solid var(--line); border-radius: 10px; width: max-content; }
+.spots button { border: 1.5px dashed #CFC9BE; border-radius: 6px; background: none; color: #6B675F; font-size: 13px; font-weight: 600; min-height: 36px; }
+.spots button.used { background: #EFECE6; border-style: solid; border-color: #EFECE6; color: #A8A398; text-decoration: line-through; }
+.spots button.on { background: var(--accent); border: 1.5px solid var(--accent); color: var(--on-accent); }
 .print-only { display: none; }
-@page { size: letter; margin: 0; }
 @media print {
   body { background: #fff; }
   .no-print, .toast-wrap { display: none !important; }
   .print-only { display: block; }
-  .sheet-page { break-after: page; }
-  .label { outline: 0; }
+  .sheet-page, .single-page { break-after: page; }
+  .label { outline-color: #bdb7ab; }
+  .single-page .label { outline: 0; }
 }

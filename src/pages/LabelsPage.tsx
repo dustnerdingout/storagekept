@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
-import { LabelSheet, type LabelData } from '../components/LabelSheet'
+import { LabelSheet, SingleLabel, type LabelData, type LabelSize } from '../components/LabelSheet'
 import { highestCodeNumber, reserveThrough, sortByCode, useStore } from '../lib/store'
 
 const PER_SHEET = 10
@@ -13,7 +13,10 @@ export function LabelsPage() {
   const [params] = useSearchParams()
   const preset = params.get('bins')
   const [mode, setMode] = useState<'blank' | 'bins'>(preset ? 'bins' : 'blank')
-  const [sheets, setSheets] = useState(1)
+  const [count, setCount] = useState(10)
+  const [format, setFormat] = useState<'sheet' | 'printer'>('sheet')
+  const [size, setSize] = useState<LabelSize>('4x2')
+  const [startAt, setStartAt] = useState(1)
   const [start, setStart] = useState<number | null>(null)
   const [picked, setPicked] = useState<Set<string> | null>(null)
   const [printed, setPrinted] = useState('')
@@ -29,12 +32,19 @@ export function LabelsPage() {
   const labels: LabelData[] = useMemo(() => {
     if (mode === 'blank') {
       if (start === null) return []
-      return Array.from({ length: sheets * PER_SHEET }, (_, i) => ({ code: code(start + i) }))
+      return Array.from({ length: count }, (_, i) => ({ code: code(start + i) }))
     }
     return sorted.filter((b) => picked?.has(b.id)).map((b) => ({ code: b.code, bin: b }))
-  }, [mode, start, sheets, sorted, picked])
+  }, [mode, start, count, sorted, picked])
 
-  const pages = chunk(labels, PER_SHEET)
+  // Sheet pages: the first page starts at the chosen spot.
+  const skip = format === 'sheet' ? startAt - 1 : 0
+  const firstCount = PER_SHEET - skip
+  const pages = format === 'sheet' && labels.length
+    ? [labels.slice(0, firstCount), ...chunk(labels.slice(firstCount), PER_SHEET)]
+    : []
+  const pageCount = format === 'sheet' ? pages.length : labels.length
+  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
 
   async function print() {
     if (!labels.length) return
@@ -63,7 +73,7 @@ export function LabelsPage() {
       <div className="page labels-page no-print">
         <Link to="/" className="back"><Icon name="back" size={18} />All storage</Link>
         <h1 className="page-title">Print labels</h1>
-        <p className="muted">10 labels per letter page, 4 by 2 inches. Fits Avery 5163 sticker sheets, or print on plain paper and cut. Print at 100% scale.</p>
+        <p className="muted">Print on any home printer. Plain paper works: cut along the dashed lines and tape it on.</p>
 
         <div className="segmented" role="tablist" aria-label="Label type">
           <button role="tab" aria-selected={mode === 'blank'} onClick={() => setMode('blank')}>Blank labels</button>
@@ -74,13 +84,13 @@ export function LabelsPage() {
           <div className="panel">
             <p>Each label gets its own code. Stick them on your bins, then scan one to name it and add what's inside.</p>
             <div className="field-row center">
-              <span className="field-label">Sheets</span>
+              <span className="field-label">How many</span>
               <div className="stepper">
-                <button aria-label="Fewer sheets" onClick={() => setSheets(Math.max(1, sheets - 1))}>−</button>
-                <span>{sheets}</span>
-                <button aria-label="More sheets" onClick={() => setSheets(Math.min(10, sheets + 1))}>+</button>
+                <button aria-label="Fewer labels" onClick={() => setCount(Math.max(1, count - 1))}>−</button>
+                <span>{count}</span>
+                <button aria-label="More labels" onClick={() => setCount(Math.min(100, count + 1))}>+</button>
               </div>
-              {start !== null && <span className="muted mono small">{code(start)} to {code(start + sheets * PER_SHEET - 1)}</span>}
+              {start !== null && <span className="muted mono small">{count === 1 ? code(start) : `${code(start)} to ${code(start + count - 1)}`}</span>}
             </div>
             {printed && (
               <div className="banner ok col">
@@ -110,11 +120,43 @@ export function LabelsPage() {
           </div>
         )}
 
+        <div className="panel print-opts">
+          <span className="field-label">Print on</span>
+          <div className="segmented small-seg" role="radiogroup" aria-label="Print on">
+            <button role="radio" aria-checked={format === 'sheet'} onClick={() => setFormat('sheet')}>Letter paper</button>
+            <button role="radio" aria-checked={format === 'printer'} onClick={() => setFormat('printer')}>Label printer</button>
+          </div>
+          {format === 'sheet' ? (
+            <div className="spots-wrap">
+              <p className="muted small">Plain paper, or Avery 5163 sticker sheets (10 per page, 4 × 2 in). Print at 100% scale.</p>
+              <span className="muted small">Reusing a sticker sheet? Pick the first empty spot.</span>
+              <div className="spots" role="radiogroup" aria-label="Start at spot">
+                {Array.from({ length: PER_SHEET }, (_, i) => (
+                  <button key={i} role="radio" aria-checked={startAt === i + 1} aria-label={`Spot ${i + 1}`}
+                    className={i + 1 < startAt ? 'used' : i + 1 === startAt ? 'on' : ''} onClick={() => setStartAt(i + 1)}>{i + 1}</button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="field-row center">
+              <p className="muted small">For Dymo, Brother, Rollo and similar. One label per page.</p>
+              <span className="muted small">Label size</span>
+              <div className="segmented small-seg tight" role="radiogroup" aria-label="Label size">
+                <button role="radio" aria-checked={size === '4x2'} onClick={() => setSize('4x2')}>4 × 2 in</button>
+                <button role="radio" aria-checked={size === '2x1'} onClick={() => setSize('2x1')}>2 × 1 in</button>
+              </div>
+            </div>
+          )}
+        </div>
+
         <div className="group-head">
-          <h2>{labels.length ? `${pages.length} ${pages.length === 1 ? 'sheet' : 'sheets'} · ${labels.length} ${labels.length === 1 ? 'label' : 'labels'}` : 'Pick at least one bin'}</h2>
+          <h2>{labels.length ? (format === 'sheet' ? `${plural(pageCount, 'sheet')} · ${plural(labels.length, 'label')}` : plural(labels.length, 'label')) : 'Pick at least one bin'}</h2>
         </div>
         <div className="previews">
-          {pages.map((p, i) => <Preview key={i} labels={p} />)}
+          {format === 'sheet'
+            ? pages.map((p, i) => <Preview key={i} w={816} h={1056}><LabelSheet labels={p} skip={i === 0 ? skip : 0} /></Preview>)
+            : labels.slice(0, 12).map((l) => <Preview key={l.code} w={size === '4x2' ? 384 : 192} h={size === '4x2' ? 192 : 96} max={size === '4x2' ? 384 : 260}><SingleLabel label={l} size={size} /></Preview>)}
+          {format === 'printer' && labels.length > 12 && <p className="muted small">And {labels.length - 12} more.</p>}
         </div>
 
         <div className="dock">
@@ -123,27 +165,28 @@ export function LabelsPage() {
       </div>
 
       <div className="print-only">
-        {pages.map((p, i) => <LabelSheet key={i} labels={p} />)}
+        {format === 'sheet'
+          ? pages.map((p, i) => <LabelSheet key={i} labels={p} skip={i === 0 ? skip : 0} />)
+          : labels.map((l) => <SingleLabel key={l.code} label={l} size={size} />)}
+        <style>{format === 'sheet' ? '@page { size: letter; margin: 0; }' : `@page { size: ${size === '4x2' ? '4in 2in' : '2in 1in'}; margin: 0; }`}</style>
       </div>
     </>
   )
 }
 
-/** Real size sheet, scaled down to fit the screen. */
-function Preview({ labels }: { labels: LabelData[] }) {
+/** Real size content, scaled down to fit the screen. */
+function Preview({ w, h, max, children }: { w: number; h: number; max?: number; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
   const [z, setZ] = useState(0.4)
   useLayoutEffect(() => {
     const el = box.current!
-    const ro = new ResizeObserver(() => setZ(el.clientWidth / 816))
+    const ro = new ResizeObserver(() => setZ(el.clientWidth / w))
     ro.observe(el)
     return () => ro.disconnect()
-  }, [])
+  }, [w])
   return (
-    <div className="preview" ref={box} style={{ height: 1056 * z }}>
-      <div style={{ transform: `scale(${z})`, transformOrigin: '0 0' }}>
-        <LabelSheet labels={labels} />
-      </div>
+    <div className="preview" ref={box} style={{ height: h * z, maxWidth: max }}>
+      <div style={{ transform: `scale(${z})`, transformOrigin: '0 0', width: w }}>{children}</div>
     </div>
   )
 }

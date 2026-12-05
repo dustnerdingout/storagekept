@@ -4,37 +4,51 @@ import { binUrl } from '../lib/codes'
 import type { Bin } from '../lib/types'
 
 export type LabelData = { code: string; bin?: Bin }
+export type LabelSize = '4x2' | '2x1'
 
 /**
  * One US Letter page of 10 labels, 4 x 2 in, laid out to match Avery 5163.
- * Sized in real inches so it prints at 100% scale.
+ * `skip` leaves the first spots empty so a partly used sticker sheet can be reused.
  */
-export function LabelSheet({ labels }: { labels: LabelData[] }) {
+export function LabelSheet({ labels, skip = 0 }: { labels: LabelData[]; skip?: number }) {
   return (
     <div className="sheet-page">
+      {Array.from({ length: skip }, (_, i) => <div key={'s' + i} className="label used" aria-hidden="true" />)}
       {labels.map((l) => <Label key={l.code} {...l} />)}
     </div>
   )
 }
 
-function Label({ code, bin }: LabelData) {
+/** A single label on its own page, for label printers. */
+export function SingleLabel({ label, size }: { label: LabelData; size: LabelSize }) {
   return (
-    <div className="label">
+    <div className={`single-page s${size}`}>
+      <Label {...label} size={size} />
+    </div>
+  )
+}
+
+function Label({ code, bin, size = '4x2' }: LabelData & { size?: LabelSize }) {
+  const small = size === '2x1'
+  return (
+    <div className={'label' + (small ? ' small' : '')}>
       <div className="label-qr"><Qr text={binUrl(code)} label={`QR code for ${code}`} /></div>
       <div className="label-body">
         <span className="label-code">{code}</span>
         {bin ? (
           <>
             <span className="label-name">{bin.name}</span>
-            {bin.location && <span className="label-loc">{bin.location}</span>}
+            {!small && bin.location && <span className="label-loc">{bin.location}</span>}
           </>
+        ) : small ? (
+          <span className="label-line">Name</span>
         ) : (
           <>
             <span className="label-line">Name</span>
             <span className="label-line">Where</span>
           </>
         )}
-        <span className="label-foot"><LogoIcon size={10} /> Scan to see what's inside</span>
+        {!small && <span className="label-foot"><LogoIcon size={10} /> Scan to see what's inside</span>}
       </div>
     </div>
   )
